@@ -1,0 +1,1 @@
+export default function ProgramMarquee() { return <div className="overflow-hidden border-y border-white/10 py-4 text-center text-sm font-bold tracking-[.25em] text-cyan-200">BELAJAR · BERKARYA · BERKOLABORASI · BERDAMPAK</div>; }
