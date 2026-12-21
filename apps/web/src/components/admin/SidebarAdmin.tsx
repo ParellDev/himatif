@@ -87,7 +87,7 @@ export const adminMenu: MenuGroup[] = [
       { to: "/admin/bendahara/pengeluaran", label: "Pengeluaran", icon: <Icon d={icons.expense} /> },
       { to: "/admin/bendahara/laporan", label: "Laporan Keuangan", icon: <Icon d={icons.report} /> },
       { to: "/admin/bendahara/aktivitas-keuangan", label: "Aktivitas Keuangan", icon: <Icon d={icons.activity} /> },
-      { to: "/admin/bendahara/data", label: "Data Bendahara", icon: <Icon d={icons.user} /> },
+      { to: "/admin/bendahara/data-bendahara", label: "Data Bendahara", icon: <Icon d={icons.user} /> },
     ],
   },
 ];

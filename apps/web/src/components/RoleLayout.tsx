@@ -2,8 +2,8 @@ import type { ComponentType } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { HOME_BY_ROLE, useAuth, type Role } from "../lib/Auth";
 import AdminNavbar from "./admin/SidebarAdmin";
-import SekretarisNavbar from "./sekretaris/Navbar";
-import BendaharaNavbar from "./bendahara/Navbar";
+import SekretarisNavbar from "./sekretaris/SidebarSekretaris";
+import BendaharaNavbar from "./bendahara/SidebarBendahara";
 
 const NAVBAR: Record<Role, ComponentType> = {
   admin: AdminNavbar,

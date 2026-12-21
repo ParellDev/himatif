@@ -48,7 +48,7 @@ const barPeran: Record<Peran, string> = {
 const dataAwal: Akun[] = [
   { id: "1", nama: "Sekretaris HIMATIF", email: "sekretaris@himatif.id", peran: "SEKRETARIS", aktif: true },
   { id: "2", nama: "Bendahara HIMATIF", email: "bendahara@himatif.id", peran: "BENDAHARA", aktif: true },
-  { id: "3", nama: "Ketua Humas", email: "humas@himatif.id", peran: "DEPARTEMEN", departemen: "Humas", aktif: true },
+  { id: "3", nama: "Ketua Kominfo", email: "Kominfo@himatif.id", peran: "DEPARTEMEN", departemen: "Kominfo", aktif: true },
   { id: "4", nama: "Ketua PSDM", email: "psdm@himatif.id", peran: "DEPARTEMEN", departemen: "PSDM", aktif: false },
 ];
 
