@@ -1,7 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import { AuthProvider } from "../lib/Auth";
 import Login from "../pages/Login";
-
+import AdminLayout from "../layouts/AdminLayout";
 import AdminRoute from "./AdminRoute";
 import BendaharaRoute from "./BendaharaRoute";
 import PublicRoute from "./PublicRoute";
@@ -14,8 +14,11 @@ const AppRoute = () => {
         {/* Login */}
         <Route path="/login" element={<Login />} />
 
-        {/* Admin */}
-        <Route path="/admin/*" element={<AdminRoute />} />
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/*" element={<AdminRoute />} />
+          <Route path="/sekretaris/*" element={<SekretarisRoute />} />
+          <Route path="/bendahara/*" element={<BendaharaRoute />} />
+        </Route>
 
         {/* Sekretaris */}
         <Route path="/sekretaris/*" element={<SekretarisRoute />} />

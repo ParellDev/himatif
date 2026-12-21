@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { IMG, ORG } from "../../assets/data";
 
-type Role = "ADMIN" | "SEKRETARIS" | "BENDAHARA";
+export type Role = "ADMIN" | "SEKRETARIS" | "BENDAHARA";
 
 type MenuItem = {
   to: string;
@@ -50,6 +50,8 @@ const icons = {
   send: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
   activity: "M3 12h4l3-8 4 16 3-8h4",
   user: "M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  users:
+    "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   income: "M12 19V5M5 12l7-7 7 7",
   expense: "M12 5v14M19 12l-7 7-7-7",
   report: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6",
@@ -59,31 +61,28 @@ const icons = {
 };
 
 /* ---------- daftar menu ---------- */
-const groups: MenuGroup[] = [
+export const adminMenu: MenuGroup[] = [
   {
     title: "Admin",
     roles: ["ADMIN"],
     items: [
       { to: "/admin", label: "Dashboard Admin", icon: <Icon d={icons.dashboard} /> },
-      { to: "/admin/upload-gambar", label: "Upload Gambar Grafik", icon: <Icon d={icons.image} /> },
+      { to: "/admin/akun", label: "Kelola Akun", icon: <Icon d={icons.users} /> },
     ],
   },
   {
     title: "Sekretaris",
     roles: ["ADMIN", "SEKRETARIS"],
     items: [
-      { to: "/admin/sekretaris", label: "Dashboard Sekretaris", icon: <Icon d={icons.dashboard} /> },
       { to: "/admin/sekretaris/surat-masuk", label: "Surat Masuk", icon: <Icon d={icons.inbox} /> },
       { to: "/admin/sekretaris/surat-keluar", label: "Surat Keluar", icon: <Icon d={icons.send} /> },
       { to: "/admin/sekretaris/aktivitas-surat", label: "Aktivitas Surat", icon: <Icon d={icons.activity} /> },
-      { to: "/admin/sekretaris/data", label: "Data Sekretaris", icon: <Icon d={icons.user} /> },
     ],
   },
   {
     title: "Bendahara",
     roles: ["ADMIN", "BENDAHARA"],
     items: [
-      { to: "/admin/bendahara", label: "Dashboard Bendahara", icon: <Icon d={icons.dashboard} /> },
       { to: "/admin/bendahara/pemasukan", label: "Pemasukan", icon: <Icon d={icons.income} /> },
       { to: "/admin/bendahara/pengeluaran", label: "Pengeluaran", icon: <Icon d={icons.expense} /> },
       { to: "/admin/bendahara/laporan", label: "Laporan Keuangan", icon: <Icon d={icons.report} /> },
@@ -96,7 +95,7 @@ const groups: MenuGroup[] = [
 const ring =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a2394]";
 
-const roleLabel: Record<Role, string> = {
+export const roleLabel: Record<Role, string> = {
   ADMIN: "Administrator",
   SEKRETARIS: "Sekretaris",
   BENDAHARA: "Bendahara",
@@ -110,7 +109,7 @@ const SidebarAdmin = ({
 }: SidebarAdminProps) => {
   const [open, setOpen] = useState(false);
 
-  const visibleGroups = groups.filter((g) => g.roles.includes(role));
+  const visibleGroups = adminMenu.filter((g) => g.roles.includes(role));
 
   return (
     <>
