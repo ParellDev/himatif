@@ -1,0 +1,564 @@
+// =====================================================================
+//  HIMATIF - Sistem Informasi Himpunan Mahasiswa Informatika
+//  Database : PostgreSQL (bisa dikelola lewat pgAdmin)
+//  Modul    : Auth/Admin, Upload Gambar & Grafik, Sekretaris (Surat),
+//             Bendahara (Keuangan), Dashboard, Log Aktivitas
+// =====================================================================
+
+// Format Prisma 7 (dibaca apa adanya oleh Prisma 8 RC).
+// URL database TIDAK ditulis di sini, tapi di prisma.config.ts
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------
+// ENUM
+// ---------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  SEKRETARIS
+  BENDAHARA
+}
+
+enum StatusAkun {
+  AKTIF
+  NONAKTIF
+}
+
+enum JenisKelamin {
+  LAKI_LAKI
+  PEREMPUAN
+}
+
+enum SifatSurat {
+  BIASA
+  PENTING
+  SEGERA
+  RAHASIA
+}
+
+enum StatusSuratMasuk {
+  BARU
+  DIBACA
+  DIDISPOSISI
+  DIPROSES
+  SELESAI
+  DIARSIPKAN
+}
+
+enum StatusSuratKeluar {
+  DRAFT
+  MENUNGGU_TTD
+  DISETUJUI
+  TERKIRIM
+  DIARSIPKAN
+}
+
+enum MetodePembayaran {
+  TUNAI
+  TRANSFER
+  QRIS
+  LAINNYA
+}
+
+enum StatusTransaksi {
+  PENDING
+  DISETUJUI
+  DITOLAK
+}
+
+enum StatusLaporan {
+  DRAFT
+  DIAJUKAN
+  DISETUJUI
+  DITOLAK
+}
+
+enum JenisGambar {
+  GRAFIK
+  BANNER
+  KEGIATAN
+  LOGO
+  LAINNYA
+}
+
+enum JenisGrafik {
+  BAR
+  LINE
+  PIE
+  DOUGHNUT
+  AREA
+}
+
+enum SumberGrafik {
+  KEUANGAN_BULANAN
+  SURAT_BULANAN
+  PEMASUKAN_KATEGORI
+  PENGELUARAN_KATEGORI
+  KUSTOM
+}
+
+enum AksiLog {
+  CREATE
+  UPDATE
+  DELETE
+  APPROVE
+  REJECT
+  UPLOAD
+  DOWNLOAD
+  EXPORT
+  LOGIN
+  LOGOUT
+}
+
+// ---------------------------------------------------------------------
+// 1. AUTH & DATA PENGURUS
+// ---------------------------------------------------------------------
+
+model User {
+  id          Int        @id @default(autoincrement())
+  username    String     @unique @db.VarChar(50)
+  email       String     @unique @db.VarChar(120)
+  password    String     // simpan hasil hash (bcrypt/argon2), JANGAN plain text
+  role        Role       @default(SEKRETARIS)
+  status      StatusAkun @default(AKTIF)
+  lastLoginAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // relasi profil (satu user maksimal satu profil)
+  dataSekretaris DataSekretaris?
+  dataBendahara  DataBendahara?
+
+  // sesi login
+  sessions Session[]
+
+  // upload & grafik
+  gambar          Gambar[]
+  grafikDibuat    GrafikSetting[]
+
+  // modul sekretaris
+  suratMasukDibuat   SuratMasuk[]   @relation("SuratMasukDibuat")
+  suratKeluarDibuat  SuratKeluar[]  @relation("SuratKeluarDibuat")
+  disposisiDari      DisposisiSurat[] @relation("DisposisiDari")
+  disposisiKepada    DisposisiSurat[] @relation("DisposisiKepada")
+  aktivitasSurat     AktivitasSurat[]
+
+  // modul bendahara
+  pemasukanDibuat     Pemasukan[]  @relation("PemasukanDibuat")
+  pemasukanDisetujui  Pemasukan[]  @relation("PemasukanDisetujui")
+  pengeluaranDibuat   Pengeluaran[] @relation("PengeluaranDibuat")
+  pengeluaranDisetujui Pengeluaran[] @relation("PengeluaranDisetujui")
+  laporanDibuat       LaporanKeuangan[] @relation("LaporanDibuat")
+  laporanDisetujui    LaporanKeuangan[] @relation("LaporanDisetujui")
+  aktivitasKeuangan   AktivitasKeuangan[]
+
+  // log umum admin
+  logAktivitas LogAktivitas[]
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    Int
+  token     String   @unique
+  ipAddress String?  @db.VarChar(45)
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// Data profil sekretaris (halaman "Data Sekretaris")
+model DataSekretaris {
+  id           Int           @id @default(autoincrement())
+  userId       Int           @unique
+  nama         String        @db.VarChar(100)
+  nim          String        @unique @db.VarChar(20)
+  jabatan      String        @default("Sekretaris") @db.VarChar(60) // Sekretaris Umum / Sekretaris I, dst
+  angkatan     Int?
+  jenisKelamin JenisKelamin?
+  noHp         String?       @db.VarChar(20)
+  alamat       String?
+  foto         String?       // path/url foto profil
+  periode      String?       @db.VarChar(20) // contoh: 2025/2026
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("data_sekretaris")
+}
+
+// Data profil bendahara (halaman "Data Bendahara")
+model DataBendahara {
+  id           Int           @id @default(autoincrement())
+  userId       Int           @unique
+  nama         String        @db.VarChar(100)
+  nim          String        @unique @db.VarChar(20)
+  jabatan      String        @default("Bendahara") @db.VarChar(60) // Bendahara Umum / Bendahara I, dst
+  angkatan     Int?
+  jenisKelamin JenisKelamin?
+  noHp         String?       @db.VarChar(20)
+  alamat       String?
+  noRekening   String?       @db.VarChar(40)
+  namaBank     String?       @db.VarChar(40)
+  foto         String?
+  periode      String?       @db.VarChar(20)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("data_bendahara")
+}
+
+// ---------------------------------------------------------------------
+// 2. UPLOAD GAMBAR & GRAFIK (dikelola Admin)
+// ---------------------------------------------------------------------
+
+model Gambar {
+  id          Int         @id @default(autoincrement())
+  judul       String      @db.VarChar(150)
+  deskripsi   String?
+  jenis       JenisGambar @default(GRAFIK)
+  namaFile    String      @db.VarChar(255) // nama file asli
+  path        String      // lokasi file di server / url (Cloudinary, S3, dll)
+  mimeType    String      @db.VarChar(80)
+  ukuran      Int         // dalam byte
+  lebar       Int?
+  tinggi      Int?
+  uploadedById Int
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  uploadedBy User            @relation(fields: [uploadedById], references: [id])
+  grafik     GrafikSetting[]
+
+  @@index([jenis])
+  @@map("gambar")
+}
+
+// Pengaturan grafik yang tampil di dashboard (data dihitung dari tabel lain,
+// atau gambar grafik hasil upload admin)
+model GrafikSetting {
+  id         Int          @id @default(autoincrement())
+  judul      String       @db.VarChar(150)
+  deskripsi  String?
+  jenis      JenisGrafik  @default(BAR)
+  sumber     SumberGrafik @default(KEUANGAN_BULANAN)
+  tahun      Int?
+  konfigurasi Json?       // warna, label, filter tambahan
+  gambarId   Int?         // opsional: grafik berupa gambar upload
+  tampilDiDashboard Boolean @default(true)
+  urutan     Int          @default(0)
+  dibuatOlehId Int
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  gambar    Gambar? @relation(fields: [gambarId], references: [id], onDelete: SetNull)
+  dibuatOleh User   @relation(fields: [dibuatOlehId], references: [id])
+
+  @@map("grafik_setting")
+}
+
+// ---------------------------------------------------------------------
+// 3. MODUL SEKRETARIS - SURAT MASUK & SURAT KELUAR
+// ---------------------------------------------------------------------
+
+model KategoriSurat {
+  id        Int      @id @default(autoincrement())
+  nama      String   @unique @db.VarChar(80) // Undangan, Pemberitahuan, Permohonan, Proposal, dll
+  kode      String?  @unique @db.VarChar(20)
+  deskripsi String?
+  createdAt DateTime @default(now())
+
+  suratMasuk  SuratMasuk[]
+  suratKeluar SuratKeluar[]
+
+  @@map("kategori_surat")
+}
+
+model SuratMasuk {
+  id            Int              @id @default(autoincrement())
+  noAgenda      String           @unique @db.VarChar(50)
+  noSurat       String           @db.VarChar(100)
+  tanggalSurat  DateTime         @db.Date
+  tanggalTerima DateTime         @db.Date
+  pengirim      String           @db.VarChar(150) // instansi / organisasi pengirim
+  perihal       String           @db.VarChar(255)
+  ringkasan     String?
+  sifat         SifatSurat       @default(BIASA)
+  status        StatusSuratMasuk @default(BARU)
+  lampiran      Int              @default(0)
+  filePath      String?          // scan/PDF surat
+  keterangan    String?
+  kategoriId    Int?
+  dibuatOlehId  Int
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  kategori   KategoriSurat?    @relation(fields: [kategoriId], references: [id], onDelete: SetNull)
+  dibuatOleh User             @relation("SuratMasukDibuat", fields: [dibuatOlehId], references: [id])
+  disposisi  DisposisiSurat[]
+  aktivitas  AktivitasSurat[]
+
+  @@index([tanggalTerima])
+  @@index([status])
+  @@map("surat_masuk")
+}
+
+model SuratKeluar {
+  id           Int               @id @default(autoincrement())
+  noSurat      String            @unique @db.VarChar(100)
+  tanggalSurat DateTime          @db.Date
+  tujuan       String            @db.VarChar(150)
+  perihal      String            @db.VarChar(255)
+  isiRingkas   String?
+  sifat        SifatSurat        @default(BIASA)
+  status       StatusSuratKeluar @default(DRAFT)
+  lampiran     Int               @default(0)
+  filePath     String?
+  penandatangan String?          @db.VarChar(100)
+  tembusan     String?
+  keterangan   String?
+  kategoriId   Int?
+  dibuatOlehId Int
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  kategori   KategoriSurat?   @relation(fields: [kategoriId], references: [id], onDelete: SetNull)
+  dibuatOleh User            @relation("SuratKeluarDibuat", fields: [dibuatOlehId], references: [id])
+  aktivitas  AktivitasSurat[]
+
+  @@index([tanggalSurat])
+  @@index([status])
+  @@map("surat_keluar")
+}
+
+model DisposisiSurat {
+  id            Int      @id @default(autoincrement())
+  suratMasukId  Int
+  dariId        Int
+  kepadaId      Int
+  instruksi     String
+  batasWaktu    DateTime? @db.Date
+  selesai       Boolean  @default(false)
+  catatan       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  suratMasuk SuratMasuk @relation(fields: [suratMasukId], references: [id], onDelete: Cascade)
+  dari       User       @relation("DisposisiDari", fields: [dariId], references: [id])
+  kepada     User       @relation("DisposisiKepada", fields: [kepadaId], references: [id])
+
+  @@index([suratMasukId])
+  @@map("disposisi_surat")
+}
+
+// Halaman "Aktivitas Surat" (riwayat semua kejadian pada surat)
+model AktivitasSurat {
+  id            Int      @id @default(autoincrement())
+  aksi          AksiLog
+  keterangan    String
+  suratMasukId  Int?
+  suratKeluarId Int?
+  userId        Int
+  dataSebelum   Json?
+  dataSesudah   Json?
+  ipAddress     String?  @db.VarChar(45)
+  createdAt     DateTime @default(now())
+
+  suratMasuk  SuratMasuk?  @relation(fields: [suratMasukId], references: [id], onDelete: SetNull)
+  suratKeluar SuratKeluar? @relation(fields: [suratKeluarId], references: [id], onDelete: SetNull)
+  user        User         @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([userId])
+  @@map("aktivitas_surat")
+}
+
+// ---------------------------------------------------------------------
+// 4. MODUL BENDAHARA - PEMASUKAN, PENGELUARAN, LAPORAN KEUANGAN
+// ---------------------------------------------------------------------
+
+model KategoriPemasukan {
+  id        Int      @id @default(autoincrement())
+  nama      String   @unique @db.VarChar(80) // Iuran Kas, Donasi, Sponsor, Hasil Usaha, dll
+  deskripsi String?
+  createdAt DateTime @default(now())
+
+  pemasukan Pemasukan[]
+
+  @@map("kategori_pemasukan")
+}
+
+model KategoriPengeluaran {
+  id        Int      @id @default(autoincrement())
+  nama      String   @unique @db.VarChar(80) // Konsumsi, Perlengkapan, Transport, Acara, dll
+  deskripsi String?
+  createdAt DateTime @default(now())
+
+  pengeluaran Pengeluaran[]
+
+  @@map("kategori_pengeluaran")
+}
+
+model Pemasukan {
+  id              Int              @id @default(autoincrement())
+  kode            String           @unique @db.VarChar(40) // contoh: PM-2026-0001
+  tanggal         DateTime         @db.Date
+  jumlah          Decimal          @db.Decimal(15, 2)
+  sumberDana      String           @db.VarChar(150) // nama pemberi / sumber
+  keterangan      String?
+  metode          MetodePembayaran @default(TUNAI)
+  status          StatusTransaksi  @default(PENDING)
+  buktiPath       String?          // foto/scan bukti
+  kategoriId      Int
+  dibuatOlehId    Int
+  disetujuiOlehId Int?
+  disetujuiAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  kategori     KategoriPemasukan   @relation(fields: [kategoriId], references: [id])
+  dibuatOleh   User                @relation("PemasukanDibuat", fields: [dibuatOlehId], references: [id])
+  disetujuiOleh User?              @relation("PemasukanDisetujui", fields: [disetujuiOlehId], references: [id])
+  aktivitas    AktivitasKeuangan[]
+
+  @@index([tanggal])
+  @@index([status])
+  @@map("pemasukan")
+}
+
+model Pengeluaran {
+  id              Int              @id @default(autoincrement())
+  kode            String           @unique @db.VarChar(40) // contoh: PK-2026-0001
+  tanggal         DateTime         @db.Date
+  jumlah          Decimal          @db.Decimal(15, 2)
+  penerima        String           @db.VarChar(150)
+  keterangan      String?
+  metode          MetodePembayaran @default(TUNAI)
+  status          StatusTransaksi  @default(PENDING)
+  buktiPath       String?          // nota / kwitansi
+  kategoriId      Int
+  dibuatOlehId    Int
+  disetujuiOlehId Int?
+  disetujuiAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  kategori     KategoriPengeluaran @relation(fields: [kategoriId], references: [id])
+  dibuatOleh   User                @relation("PengeluaranDibuat", fields: [dibuatOlehId], references: [id])
+  disetujuiOleh User?              @relation("PengeluaranDisetujui", fields: [disetujuiOlehId], references: [id])
+  aktivitas    AktivitasKeuangan[]
+
+  @@index([tanggal])
+  @@index([status])
+  @@map("pengeluaran")
+}
+
+model LaporanKeuangan {
+  id              Int           @id @default(autoincrement())
+  kode            String        @unique @db.VarChar(40) // contoh: LK-2026-01
+  judul           String        @db.VarChar(150)
+  periodeMulai    DateTime      @db.Date
+  periodeSelesai  DateTime      @db.Date
+  saldoAwal       Decimal       @default(0) @db.Decimal(15, 2)
+  totalPemasukan  Decimal       @default(0) @db.Decimal(15, 2)
+  totalPengeluaran Decimal      @default(0) @db.Decimal(15, 2)
+  saldoAkhir      Decimal       @default(0) @db.Decimal(15, 2)
+  status          StatusLaporan @default(DRAFT)
+  catatan         String?
+  filePath        String?       // hasil export PDF/Excel
+  dibuatOlehId    Int
+  disetujuiOlehId Int?
+  disetujuiAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  dibuatOleh    User                @relation("LaporanDibuat", fields: [dibuatOlehId], references: [id])
+  disetujuiOleh User?               @relation("LaporanDisetujui", fields: [disetujuiOlehId], references: [id])
+  aktivitas     AktivitasKeuangan[]
+
+  @@index([periodeMulai, periodeSelesai])
+  @@map("laporan_keuangan")
+}
+
+// Halaman "Aktivitas Keuangan" (riwayat semua kejadian keuangan)
+model AktivitasKeuangan {
+  id          Int      @id @default(autoincrement())
+  aksi        AksiLog
+  keterangan  String
+  jumlah      Decimal? @db.Decimal(15, 2)
+  pemasukanId Int?
+  pengeluaranId Int?
+  laporanId   Int?
+  userId      Int
+  dataSebelum Json?
+  dataSesudah Json?
+  ipAddress   String?  @db.VarChar(45)
+  createdAt   DateTime @default(now())
+
+  pemasukan   Pemasukan?       @relation(fields: [pemasukanId], references: [id], onDelete: SetNull)
+  pengeluaran Pengeluaran?     @relation(fields: [pengeluaranId], references: [id], onDelete: SetNull)
+  laporan     LaporanKeuangan? @relation(fields: [laporanId], references: [id], onDelete: SetNull)
+  user        User             @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([userId])
+  @@map("aktivitas_keuangan")
+}
+
+// ---------------------------------------------------------------------
+// 5. DASHBOARD & LOG UMUM
+// ---------------------------------------------------------------------
+
+// Ringkasan statistik per periode (opsional, untuk dashboard cepat).
+// Bisa diisi lewat cron/trigger atau dihitung langsung dengan query agregat.
+model DashboardSnapshot {
+  id                Int      @id @default(autoincrement())
+  tahun             Int
+  bulan             Int      // 1 - 12
+  totalPemasukan    Decimal  @default(0) @db.Decimal(15, 2)
+  totalPengeluaran  Decimal  @default(0) @db.Decimal(15, 2)
+  saldo             Decimal  @default(0) @db.Decimal(15, 2)
+  jumlahSuratMasuk  Int      @default(0)
+  jumlahSuratKeluar Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([tahun, bulan])
+  @@map("dashboard_snapshot")
+}
+
+// Log aktivitas umum (login, kelola user, upload gambar, dsb) untuk Dashboard Admin
+model LogAktivitas {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  aksi       AksiLog
+  modul      String   @db.VarChar(50) // auth, user, gambar, surat, keuangan, dsb
+  keterangan String
+  ipAddress  String?  @db.VarChar(45)
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([modul])
+  @@index([createdAt])
+  @@map("log_aktivitas")
+}

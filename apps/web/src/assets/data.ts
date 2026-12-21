@@ -4,8 +4,8 @@
 export const asset = (path: string) => encodeURI(`/images/${path}`);
 
 export const IMG = {
-  logo: asset("Logo_HIMATIF.png"),
-  hero: asset("hero-himatif-3d.webp"),
+  logo: "/images/Logo_HIMATIF.png",
+  hero: "/images/Logo_HIMATIF.png",
   scrollBike: asset("scroll-grandpa-bike.webp"),
   icc: asset("Icc.webp"),
 };
@@ -13,7 +13,7 @@ export const IMG = {
 export const ORG = {
   short: "HIMATIF",
   full: "Himpunan Mahasiswa Teknik Informatika",
-  cabinet: "Kabinet 2026",
+  cabinet: "HIMATIF",
   university: "Universitas Islam Nusantara",
   tagline: "Wadah pengembangan diri mahasiswa Teknik Informatika dalam ilmu pengetahuan, teknologi, dan soft skill.",
   email: "himatif@kampus.ac.id",
@@ -31,7 +31,6 @@ export const ORG = {
     { key: "email", label: "Email", href: "mailto:himatif@kampus.ac.id" },
   ],
 };
-
 
 export const NAV = [
   { label: "Beranda", to: "/" },

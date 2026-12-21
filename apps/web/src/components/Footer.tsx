@@ -41,6 +41,8 @@ const NAV_ICONS: Record<string, IconType> = {
   "/kontak": FaEnvelope,
 };
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export default function Footer() {
   const q = encodeURIComponent(ORG.mapQuery);
   const mapSrc = `https://www.google.com/maps?q=${q}&output=embed`;
@@ -128,7 +130,7 @@ export default function Footer() {
       </div>
 
       <div className={sharedTw.footerBottom}>
-        © {new Date().getFullYear()} {ORG.short} — {ORG.full}. All rights reserved.
+        © {CURRENT_YEAR} {ORG.short} — {ORG.full}. All rights reserved.
       </div>
     </footer>
   );
