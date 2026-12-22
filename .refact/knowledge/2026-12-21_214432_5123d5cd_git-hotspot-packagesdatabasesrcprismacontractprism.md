@@ -14,8 +14,8 @@ source_tool: "buddy_memory_lifecycle:git"
 source_confidence: 0.740
 source_commit: "a7bee723e995"
 source_content_hash: "e58a05b59a1c3c221be5612d0d59b00c68b8c96a7ff604c359b60f622c30484f"
-occurrences: 2
-last_observed: "2026-12-21T14:44:32.995936100+00:00"
+occurrences: 3
+last_observed: "2026-12-22T03:36:58.601670500+00:00"
 ---
 
 Git hotspot: packages/database/src/prisma/contract.prisma
