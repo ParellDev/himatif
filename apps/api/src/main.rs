@@ -1,33 +1,32 @@
-mod config;
-mod error;
-mod routes;
-mod state;
+use std::net::SocketAddr;
 
-use axum::http::{header, HeaderValue, Method};
-use sqlx::postgres::PgPoolOptions;
-use tower_http::cors::CorsLayer;
+use himatif_api::{app, config::Config, state::AppState};
+use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
-    let config = config::Config::from_env();
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,tower_http=debug".into()),
+        )
+        .init();
 
-    let db = PgPoolOptions::new()
-        .max_connections(5)
-        .connect(&config.database_url)
-        .await?;
+    let config = Config::from_env()?;
+    let alamat = config.alamat;
+    let state = AppState::new(config).await?;
 
-    let cors = CorsLayer::new()
-        .allow_origin(config.web_origin.parse::<HeaderValue>()?)
-        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
-        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]);
+    let listener = tokio::net::TcpListener::bind(alamat).await?;
+    tracing::info!("API berjalan di http://{alamat}");
 
-    let app = routes::router()
-        .layer(cors)
-        .with_state(state::AppState { db });
+    axum::serve(
+        listener,
+        app(state).into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(async {
+        let _ = tokio::signal::ctrl_c().await;
+    })
+    .await?;
 
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", config.port)).await?;
-    println!("API jalan di http://localhost:{}", config.port);
-    axum::serve(listener, app).await?;
     Ok(())
 }

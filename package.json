@@ -1,16 +1,12 @@
 {
   "name": "himatif",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "tailwindcss": "^4.3.5"
+    "db:emit": "pnpm --filter @himatif/database db:emit",
+    "db:plan": "pnpm --filter @himatif/database db:plan",
+    "db:migrate": "pnpm --filter @himatif/database db:migrate",
+    "api:seed": "cargo run -p himatif-api --bin seed",
+    "api:dev": "cargo run -p himatif-api --bin himatif-api"
   }
 }
