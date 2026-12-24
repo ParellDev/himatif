@@ -6,7 +6,7 @@ tags:
 - git
 - hotspot
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-23
 filenames:
 - apps/web/pnpm-lock.yaml
 links: []
@@ -14,7 +14,7 @@ kind: code
 status: proposed
 superseded_by: null
 deprecated_at: null
-review_after: 2026-12-22
+review_after: 2026-12-23
 source_chat_id: null
 created_at: 2026-12-11T08:54:13.985578800+00:00
 summary: null

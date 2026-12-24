@@ -20,7 +20,7 @@ export default function RoleLayout({ role }: { role: Role }) {
 
   const Navbar = NAVBAR[role];
   return (
-    <div className="min-h-screen bg-slate-50">
+        <div className="min-h-screen bg-slate-50 lg:pl-72">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-6">
         <Outlet />

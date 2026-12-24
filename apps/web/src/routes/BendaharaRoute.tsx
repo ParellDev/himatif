@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import RoleLayout from "../components/RoleLayout";
+import BendaharaLayout from "../layouts/BendaharaLayout";
 import BendaharaDashboard from "../pages/bendahara/BendaharaDashboard";
 import LaporanKeuangan from "../pages/bendahara/LaporanKeuangan";
 import TransaksiPage from "../pages/bendahara/TransaksiPage";
@@ -7,7 +7,7 @@ import TransaksiPage from "../pages/bendahara/TransaksiPage";
 export default function BendaharaRoute() {
   return (
     <Routes>
-      <Route element={<RoleLayout role="bendahara" />}>
+      <Route element={<BendaharaLayout />}>
         <Route index element={<BendaharaDashboard />} />
         <Route
           path="pemasukan"

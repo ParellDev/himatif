@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { IMG, ORG } from "../../assets/data";
+import { useAuth } from "../../lib/Auth";
 
 export type Role = "ADMIN" | "SEKRETARIS" | "BENDAHARA";
 
@@ -44,8 +45,6 @@ const Icon = ({ d }: { d: string }) => (
 
 const icons = {
   dashboard: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z",
-  image:
-    "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 16l-5-5-8 8",
   inbox: "M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5",
   send: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
   activity: "M3 12h4l3-8 4 16 3-8h4",
@@ -108,6 +107,14 @@ const SidebarAdmin = ({
   onLogout,
 }: SidebarAdminProps) => {
   const [open, setOpen] = useState(false);
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    onLogout?.();
+    navigate("/login", { replace: true });
+  };
 
   const visibleGroups = adminMenu.filter((g) => g.roles.includes(role));
 
@@ -213,7 +220,7 @@ const SidebarAdmin = ({
 
           <button
             type="button"
-            onClick={onLogout}
+            onClick={handleLogout}
             className={`group flex w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-transparent px-4 py-2.5 text-sm font-bold text-slate-900 transition hover:bg-slate-900 hover:text-white ${ring}`}
           >
             <Icon d={icons.logout} />

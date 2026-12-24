@@ -6,7 +6,7 @@ tags:
 - git
 - pattern
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 filenames:
 - .refact/buddy/chats/workflows/buddy_dependency_radar.json
 - .refact/buddy/chats/workflows/buddy_pr_issue_matchmaker.json
@@ -15,7 +15,7 @@ kind: pattern
 status: proposed
 superseded_by: null
 deprecated_at: null
-review_after: 2026-12-22
+review_after: 2026-12-23
 source_chat_id: null
 created_at: 2026-12-22T03:36:58.652157800+00:00
 summary: null
